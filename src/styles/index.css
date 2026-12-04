@@ -1,0 +1,22 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-brand: #174ea6;
+  --color-brand-dark: #102a56;
+  --color-brand-light: #eaf2ff;
+  --color-success: #10b981;
+  --color-surface: #f6f8fc;
+  --color-ink: #172033;
+  --color-muted: #64748b;
+  --color-danger: #dc2626;
+  --color-warning: #f59e0b;
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+}
+
+body {
+  @apply bg-surface font-sans text-ink antialiased;
+}
+
+:focus-visible {
+  @apply outline-2 outline-offset-2 outline-brand;
+}

@@ -1,0 +1,187 @@
+\set ON_ERROR_STOP on
+\set QUIET on
+create schema tests;
+grant usage on schema tests to anon, authenticated;
+
+create function tests.ok(condition boolean, label text) returns void language plpgsql as $$
+begin
+  if condition is not true then raise exception 'ECHEC: %', label; end if;
+  raise notice 'OK  %', label;
+end $$;
+-- La requête doit échouer avec un message contenant "expected".
+create function tests.fails(query text, expected text, label text) returns void language plpgsql as $$
+begin
+  begin
+    execute query;
+  exception when others then
+    if position(expected in sqlerrm) = 0 then raise exception 'ECHEC: % (erreur inattendue: %)', label, sqlerrm; end if;
+    raise notice 'OK  %', label;
+    return;
+  end;
+  raise exception 'ECHEC: % (aucune erreur)', label;
+end $$;
+-- Nombre de lignes touchées ou renvoyées.
+create function tests.rows(query text, expected int, label text) returns void language plpgsql as $$
+declare n int;
+begin
+  execute query;
+  get diagnostics n = row_count;
+  perform tests.ok(n = expected, label || ' (' || n || '/' || expected || ')');
+end $$;
+create function tests.login(uid uuid) returns void language sql as
+  $$ select set_config('request.jwt.claims', json_build_object('sub', uid)::text, false) $$;
+
+\set alice '00000000-0000-0000-0000-00000000000a'
+\set bob   '00000000-0000-0000-0000-00000000000b'
+\set mgr   '00000000-0000-0000-0000-00000000000c'
+\set mgr2  '00000000-0000-0000-0000-00000000000d'
+\set adm   '00000000-0000-0000-0000-00000000000e'
+
+insert into auth.users values
+  (:'alice', 'alice@test.local', '{"first_name":"Alice","role":"admin","study_level":"L2","campus_id":"pas-un-uuid"}'),
+  (:'bob', 'bob@test.local', '{"first_name":"Bob"}'),
+  (:'mgr', 'mgr@test.local', '{}'),
+  (:'mgr2', 'mgr2@test.local', null),
+  (:'adm', 'adm@test.local', '{}');
+select tests.ok((select role from public.user_roles where user_id = :'alice') = 'student', 'un rôle forgé à l''inscription est ignoré');
+select tests.ok((select campus_id is null from public.profiles where id = :'alice'), 'un site invalide ne bloque pas l''inscription');
+update public.user_roles set role = 'manager' where user_id in (:'mgr', :'mgr2');
+update public.user_roles set role = 'admin' where user_id = :'adm';
+select id as cat from public.report_categories where name = 'Restauration' \gset
+select id as campus from public.campuses where name = 'Nasso' \gset
+
+-- Anonyme
+set role anon;
+select tests.rows('select * from public.campuses', 2, 'anonyme : lit les sites actifs');
+select tests.fails('select * from public.profiles', 'permission denied', 'anonyme : aucun profil');
+select tests.fails('select * from public.reports', 'permission denied', 'anonyme : aucun signalement');
+select tests.fails('select public.assign_report(gen_random_uuid(), null)', 'permission denied', 'anonyme : fonctions interdites');
+
+-- Étudiante Alice
+reset role; select tests.login(:'alice'); set role authenticated;
+select tests.rows('select * from public.profiles', 1, 'étudiant : ne lit que son profil');
+select tests.fails($q$update public.user_roles set role = 'admin'$q$, 'permission denied', 'étudiant : ne modifie pas les rôles');
+select tests.fails($q$update public.profiles set is_active = true$q$, 'permission denied', 'étudiant : ne modifie pas son activation');
+select tests.fails($q$update public.profiles set email = 'x@y.z'$q$, 'permission denied', 'étudiant : ne modifie pas son e-mail');
+select tests.rows(format($q$update public.profiles set phone = '70000000' where id = %L$q$, :'alice'), 1, 'étudiant : modifie son profil');
+select tests.rows(format($q$update public.profiles set phone = '0' where id = %L$q$, :'bob'), 0, 'étudiant : ne modifie pas le profil d''autrui');
+select tests.fails(format($q$select public.admin_set_role(%L, 'admin')$q$, :'alice'), 'NOT_ALLOWED', 'étudiant : ne s''attribue pas un rôle');
+
+insert into storage.objects (bucket_id, name) values ('report-photos', :'alice' || '/a.jpg');
+select tests.fails(format($q$insert into storage.objects (bucket_id, name) values ('report-photos', %L)$q$, :'bob' || '/x.jpg'),
+  'row-level security', 'étudiant : pas d''envoi dans le dossier d''autrui');
+insert into public.reports (user_id, category_id, campus_id, title, description, location_details, image_path)
+values (:'alice', :'cat', :'campus', 'Indisponibilité des repas', 'Les repas sont épuisés avant l''heure habituelle.', 'Restaurant', :'alice' || '/a.jpg');
+select id as report, reference as ref from public.reports \gset
+select tests.ok(:'ref' ~ '^UNB-\d{4}-\d{6}$', 'référence générée : ' || :'ref');
+select tests.rows('select * from public.report_updates', 1, 'création inscrite dans l''historique');
+select tests.fails(format($q$insert into public.reports (user_id, category_id, campus_id, title, description, location_details, status)
+  values (%L, %L, %L, 'Titre valide', 'Une description assez longue.', 'Lieu', 'resolved')$q$, :'alice', :'cat', :'campus'),
+  'permission denied', 'étudiant : ne choisit pas le statut');
+select tests.fails(format($q$insert into public.reports (user_id, category_id, campus_id, title, description, location_details)
+  values (%L, %L, %L, 'Titre valide', 'Une description assez longue.', 'Lieu')$q$, :'bob', :'cat', :'campus'),
+  'row-level security', 'étudiant : ne signale pas au nom d''autrui');
+select tests.fails(format($q$insert into public.reports (user_id, category_id, campus_id, title, description, location_details, image_path)
+  values (%L, %L, %L, 'Titre valide', 'Une description assez longue.', 'Lieu', %L)$q$, :'alice', :'cat', :'campus', :'bob' || '/b.jpg'),
+  'check constraint', 'étudiant : ne rattache pas la photo d''autrui');
+select tests.fails($q$update public.reports set status = 'resolved'$q$, 'permission denied', 'étudiant : ne change pas le statut');
+select tests.fails($q$delete from public.reports$q$, 'permission denied', 'étudiant : ne supprime pas un signalement');
+select tests.fails(format($q$select public.change_report_status(%L, 'in_progress')$q$, :'report'), 'NOT_ALLOWED', 'étudiant : fonction de statut refusée');
+select tests.fails($q$insert into public.report_updates (report_id, new_status) values (gen_random_uuid(), 'resolved')$q$, 'permission denied', 'historique non falsifiable');
+select tests.fails($q$insert into public.announcements (title, content, category) values ('Annonce test', 'Contenu de test long', 'news')$q$, 'row-level security', 'étudiant : ne publie pas d''annonce');
+select tests.rows('delete from storage.objects', 0, 'photo rattachée : non supprimable');
+
+-- Renvoi après coupure réseau : même identifiant, aucun doublon.
+select tests.fails(format($q$insert into public.reports (id, user_id, category_id, campus_id, title, description, location_details)
+  values (%L, %L, %L, %L, 'Titre valide', 'Une description assez longue.', 'Lieu')$q$, :'report', :'alice', :'cat', :'campus'),
+  'duplicate key', 'renvoi du même signalement refusé (pas de doublon)');
+
+-- Étudiant Bob
+reset role; select tests.login(:'bob'); set role authenticated;
+select tests.rows('select * from public.reports', 0, 'autre étudiant : signalement invisible');
+select tests.rows('select * from public.report_updates', 0, 'autre étudiant : historique invisible');
+select tests.rows('select * from storage.objects', 0, 'autre étudiant : photo invisible');
+select tests.rows(format('select * from public.report_people(%L)', :'report'), 0, 'autre étudiant : aucun nom');
+
+-- Responsable non affecté
+reset role; select tests.login(:'mgr'); set role authenticated;
+select tests.rows('select * from public.reports', 0, 'responsable non affecté : rien');
+select tests.fails(format($q$select public.change_report_status(%L, 'in_progress')$q$, :'report'), 'NOT_ALLOWED', 'responsable non affecté : statut refusé');
+select tests.fails(format('select public.assign_report(%L, %L)', :'report', :'mgr'), 'NOT_ALLOWED', 'responsable : ne s''affecte pas');
+
+-- Administrateur
+reset role; select tests.login(:'adm'); set role authenticated;
+select tests.rows('select * from public.reports', 1, 'admin : voit tout');
+select tests.fails(format('select public.assign_report(%L, %L)', :'report', :'bob'), 'NOT_A_MANAGER', 'admin : affecte seulement un responsable');
+select public.assign_report(:'report', :'mgr');
+select tests.fails(format($q$select public.change_report_status(%L, 'resolved', 'x')$q$, :'report'), 'INVALID_TRANSITION', 'transition interdite : attente → résolu');
+select tests.fails(format($q$select public.change_report_status(%L, null)$q$, :'report'), 'INVALID_TRANSITION', 'statut nul refusé');
+select tests.fails(format($q$select public.admin_set_role(%L, 'student')$q$, :'adm'), 'NOT_ALLOWED', 'admin : ne change pas son propre rôle');
+
+-- Responsable affecté
+reset role; select tests.login(:'mgr'); set role authenticated;
+select tests.rows('select * from public.reports', 1, 'responsable affecté : voit le dossier');
+select tests.rows('select * from storage.objects', 1, 'responsable affecté : voit la photo');
+select tests.rows('select * from public.profiles', 1, 'responsable : pas de profils complets d''étudiants');
+select tests.rows(format('select * from public.report_people(%L)', :'report'), 2, 'responsable : noms de l''auteur et du responsable');
+select tests.fails(format($q$select public.change_report_status(%L, 'rejected', 'x')$q$, :'report'), 'INVALID_TRANSITION', 'responsable : ne rejette pas');
+select public.change_report_status(:'report', 'in_progress');
+select tests.fails(format($q$select public.change_report_status(%L, 'resolved', '  ')$q$, :'report'), 'COMMENT_REQUIRED', 'résolution : commentaire obligatoire');
+select public.add_report_comment(:'report', 'Prestataire contacté.');
+select public.change_report_status(:'report', 'resolved', 'Service rétabli.');
+select tests.fails(format($q$select public.change_report_status(%L, 'in_progress', 'x')$q$, :'report'), 'INVALID_TRANSITION', 'responsable : ne rouvre pas');
+
+-- Retour étudiant
+reset role; select tests.login(:'alice'); set role authenticated;
+select tests.ok((select status from public.reports) = 'resolved', 'étudiant : voit le statut résolu');
+select tests.rows('select * from public.report_updates', 5, 'historique complet conservé');
+select tests.rows('select * from public.notifications', 3, 'notifications reçues');
+select tests.rows('update public.notifications set read_at = now()', 3, 'étudiant : marque comme lu');
+select tests.fails($q$update public.notifications set message = 'x'$q$, 'permission denied', 'message de notification non modifiable');
+
+-- Limite quotidienne
+do $$ begin
+  for i in 1..9 loop
+    insert into public.reports (user_id, category_id, campus_id, title, description, location_details)
+    select auth.uid(), c.id, s.id, 'Signalement ' || i, 'Une description assez longue.', 'Lieu'
+    from public.report_categories c, public.campuses s where c.name = 'Autres difficultés' and s.name = 'Nasso';
+  end loop;
+end $$;
+select tests.fails(format($q$insert into public.reports (user_id, category_id, campus_id, title, description, location_details)
+  values (%L, %L, %L, 'Titre valide', 'Une description assez longue.', 'Lieu')$q$, :'alice', :'cat', :'campus'),
+  'REPORT_DAILY_LIMIT', 'onzième signalement en 24 h refusé');
+
+-- Statistiques
+select tests.fails('select public.admin_stats()', 'NOT_ALLOWED', 'étudiant : statistiques refusées');
+reset role; select tests.login(:'adm'); set role authenticated;
+select tests.ok((public.admin_stats() ->> 'total')::int = (select count(*) from public.reports), 'statistiques : total égal au comptage direct');
+select tests.ok(public.admin_stats() -> 'by_status' ->> 'resolved' = (select count(*)::text from public.reports where status = 'resolved'), 'statistiques : résolus exacts');
+select tests.ok((select sum((x ->> 'count')::int) from jsonb_array_elements(public.admin_stats() -> 'by_day') x) = 10, 'statistiques : évolution complète');
+select tests.ok((select count(*) from pg_constraint where conname in
+  ('reports_user_id_fkey', 'reports_assigned_to_fkey', 'reports_category_id_fkey', 'reports_campus_id_fkey', 'user_roles_user_id_fkey')) = 5,
+  'noms des relations utilisés par le frontend');
+reset role; select tests.login(:'alice'); set role authenticated;
+
+-- Annonces
+reset role; select tests.login(:'adm'); set role authenticated;
+insert into public.announcements (title, content, category) values ('[FICTIF] Brouillon', 'Contenu de démonstration.', 'news');
+insert into public.announcements (title, content, category, is_published) values ('[FICTIF] Publiée', 'Contenu de démonstration.', 'news', true);
+reset role; select tests.login(:'bob'); set role authenticated;
+select tests.rows('select * from public.announcements', 1, 'étudiant : seulement les annonces publiées');
+reset role; select tests.login(:'adm'); set role authenticated;
+select tests.rows('delete from public.announcements', 1, 'seul le brouillon est supprimable');
+
+-- Désactivation et retrait de rôle
+select public.assign_report(id, :'mgr2') from public.reports where status = 'pending' limit 1;
+select public.admin_set_role(:'mgr2', 'student');
+select tests.rows('select * from public.reports where assigned_to is not null and status = ''pending''', 0, 'rôle retiré : dossiers ouverts désaffectés');
+select public.admin_set_active(:'alice', false);
+reset role; select tests.login(:'alice'); set role authenticated;
+select tests.rows('select * from public.reports', 0, 'compte désactivé : plus de signalements');
+select tests.rows('select * from storage.objects', 0, 'compte désactivé : plus de photos');
+select tests.rows('select * from public.profiles', 1, 'compte désactivé : lit son profil (message d''information)');
+select tests.rows($q$update public.profiles set phone = '1'$q$, 0, 'compte désactivé : ne modifie rien');
+
+-- RLS partout
+reset role;
+select tests.ok(not exists (select 1 from pg_tables where schemaname = 'public' and not rowsecurity), 'RLS active sur toutes les tables publiques');

@@ -9,20 +9,21 @@ export async function fetchStats() {
   return data;
 }
 
-export async function fetchManagers() {
+export async function fetchManagers(campusId: string | null) {
   const { data, error } = await supabase
     .from('user_roles')
-    .select('user_id, profiles(first_name, last_name, is_active)')
+    .select('user_id, profiles(first_name, last_name, is_active, campus_id)')
     .eq('role', 'manager');
   if (error) throw error;
-  return data.filter((row) => row.profiles?.is_active);
+  return data.filter((row) => row.profiles?.is_active && (!campusId || row.profiles.campus_id === campusId));
 }
 
-export async function fetchUsers(search: string, role: Role | '') {
+export async function fetchUsers(search: string, role: Role | '', campusId: string | null) {
   let query = supabase
     .from('profiles')
     .select(role ? 'id, first_name, last_name, email, is_active, user_roles!inner(role)' : 'id, first_name, last_name, email, is_active, user_roles(role)');
   if (role) query = query.eq('user_roles.role', role);
+  if (campusId) query = query.eq('campus_id', campusId);
   // Caractères qui ont un sens dans la syntaxe du filtre.
   const term = search.replace(/[,()%*\\"]/g, ' ').trim();
   if (term) query = query.or(`first_name.ilike.%${term}%,last_name.ilike.%${term}%,email.ilike.%${term}%`);

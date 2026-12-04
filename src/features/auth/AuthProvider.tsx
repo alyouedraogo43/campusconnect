@@ -34,6 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         session: session ?? null,
         profile: account.data?.profile ?? null,
         role: account.data?.role ?? null,
+        adminCampusId: account.data?.adminCampusId ?? null,
         retry: () => void account.refetch(),
       }}
     >

@@ -185,3 +185,33 @@ select tests.rows($q$update public.profiles set phone = '1'$q$, 0, 'compte désa
 -- RLS partout
 reset role;
 select tests.ok(not exists (select 1 from pg_tables where schemaname = 'public' and not rowsecurity), 'RLS active sur toutes les tables publiques');
+
+-- Périmètre par site
+reset role;
+select id as autre from public.campuses where name = 'Site du 22' \gset
+\set sadm '00000000-0000-0000-0000-0000000000f1'
+\set loin '00000000-0000-0000-0000-0000000000f2'
+insert into auth.users values (:'sadm', 'sadm@test.local', '{}'), (:'loin', 'loin@test.local', '{}');
+update public.user_roles set role = 'admin', campus_id = :'autre' where user_id = :'sadm';
+update public.profiles set campus_id = :'autre' where id = :'loin';
+insert into public.reports (user_id, category_id, campus_id, title, description, location_details)
+values (:'loin', :'cat', :'autre', 'Dossier du site du 22', 'Description du dossier de l''autre site.', 'Bâtiment A');
+select count(*) as total_autre from public.reports where campus_id = :'autre' \gset
+select id as r_nasso from public.reports where campus_id = :'campus' limit 1 \gset
+set role authenticated;
+select tests.login(:'sadm');
+select tests.rows('select * from public.reports', :total_autre, 'admin de site : seulement les dossiers de son site');
+select tests.rows(format('select * from public.profiles where id = %L', :'bob'), 0, 'admin de site : pas les profils des autres sites');
+select tests.ok((public.admin_stats() ->> 'total')::int = :total_autre, 'admin de site : statistiques de son site');
+select tests.ok(jsonb_array_length(public.admin_stats() -> 'by_campus') = 1, 'admin de site : un seul site dans les statistiques');
+select tests.fails(format('select public.change_report_status(%L, %L, %L)', :'r_nasso', 'rejected', 'x'), 'NOT_ALLOWED', 'admin de site : ne traite pas un autre site');
+select tests.fails(format('select public.assign_report(%L, null)', :'r_nasso'), 'NOT_ALLOWED', 'admin de site : n''affecte pas un autre site');
+select tests.rows(format('select * from public.report_people(%L)', :'r_nasso'), 0, 'admin de site : pas les noms d''un autre site');
+select tests.fails(format('select public.admin_set_role(%L, %L)', :'loin', 'admin'), 'NOT_ALLOWED', 'admin de site : ne nomme pas d''administrateur');
+select tests.fails(format('select public.admin_set_active(%L, false)', :'bob'), 'NOT_ALLOWED', 'admin de site : ne désactive pas un autre site');
+select tests.fails(format('select public.admin_set_role(%L, %L)', :'adm', 'student'), 'NOT_ALLOWED', 'admin de site : ne touche pas à l''administrateur général');
+select tests.fails(format('update public.user_roles set campus_id = null where user_id = %L', :'sadm'), 'permission denied', 'admin de site : ne change pas son périmètre');
+select tests.fails('insert into public.campuses (name) values (''Pirate'')', 'row-level security', 'admin de site : ne crée pas de site');
+select tests.login(:'adm');
+select public.admin_set_role(:'loin', 'admin');
+select tests.ok((select campus_id from public.user_roles where user_id = :'loin') = :'autre', 'nomination : limitée au site du profil');

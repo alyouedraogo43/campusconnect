@@ -15,10 +15,11 @@ const ROLE_LABELS: Record<Role, string> = { student: 'Étudiant', manager: 'Resp
 const roleOptions = Object.entries(ROLE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>);
 
 export function UsersPage() {
-  const me = useAuth().profile!.id;
+  const { profile, adminCampusId } = useAuth();
+  const me = profile!.id;
   const [search, setSearch] = useState('');
   const [role, setRole] = useState<Role | ''>('');
-  const users = useUsers(search, role);
+  const users = useUsers(search, role, adminCampusId);
   const action = useAdminAction('users', 'reports');
 
   return (
@@ -52,7 +53,7 @@ export function UsersPage() {
                 <Select
                   label="Rôle"
                   value={user.user_roles?.role ?? 'student'}
-                  disabled={user.id === me || action.isPending}
+                  disabled={user.id === me || action.isPending || (Boolean(adminCampusId) && user.user_roles?.role === 'admin')}
                   onChange={(e) => {
                     const next = e.target.value as Role;
                     if (window.confirm(`Donner le rôle « ${ROLE_LABELS[next]} » à ${user.email} ?`)) {
@@ -60,11 +61,14 @@ export function UsersPage() {
                     }
                   }}
                 >
-                  {roleOptions}
+                  {/* Seul l'administrateur général nomme un administrateur. */}
+                  {Object.entries(ROLE_LABELS)
+                    .filter(([value]) => !adminCampusId || value !== 'admin' || user.user_roles?.role === 'admin')
+                    .map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </Select>
                 <Button
                   variant="secondary"
-                  disabled={user.id === me || action.isPending}
+                  disabled={user.id === me || action.isPending || (Boolean(adminCampusId) && user.user_roles?.role === 'admin')}
                   onClick={() => {
                     if (!user.is_active || window.confirm(`Désactiver le compte ${user.email} ?`)) {
                       action.mutate(() => setUserActive(user.id, !user.is_active));

@@ -5,6 +5,8 @@ import { LoadFailure } from '../../components/ui/LoadFailure';
 import { Spinner } from '../../components/ui/Spinner';
 import { DayChart } from '../../features/admin/DayChart';
 import { useStats } from '../../features/admin/hooks';
+import { useAuth } from '../../features/auth/context';
+import { useCampusName } from '../../features/profile/hooks';
 import { resolutionRate } from '../../features/admin/rate';
 import { ReportTable } from '../../features/reports/components/ReportTable';
 import { useReports } from '../../features/reports/hooks';
@@ -14,6 +16,8 @@ import type { ReportStatus } from '../../types/database';
 export function AdminHomePage() {
   const stats = useStats();
   const reports = useReports({});
+  const { adminCampusId } = useAuth();
+  const campusName = useCampusName(adminCampusId);
   if (stats.isPending) return <Spinner />;
   if (!stats.data) return <LoadFailure message="Impossible de charger les statistiques." onRetry={() => void stats.refetch()} />;
   const rate = resolutionRate(stats.data);
@@ -25,7 +29,10 @@ export function AdminHomePage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Tableau de bord</h1>
+      <div>
+        <h1 className="text-2xl font-bold">Tableau de bord</h1>
+        <p className="text-sm text-muted">{adminCampusId ? `Site : ${campusName ?? '…'}` : 'Tous les sites'}</p>
+      </div>
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
         {tiles.map(([label, value]) => (
           <Card key={label} className="!p-3">
@@ -37,7 +44,7 @@ export function AdminHomePage() {
       <p className="text-xs text-muted">Taux de résolution : signalements résolus ÷ signalements non rejetés.</p>
       <div className="grid gap-4 md:grid-cols-2">
         <CountBars title="Par catégorie" data={stats.data.by_category} />
-        <CountBars title="Par site" data={stats.data.by_campus} />
+        {!adminCampusId && <CountBars title="Par site" data={stats.data.by_campus} />}
       </div>
       <DayChart data={stats.data.by_day} />
       <section>

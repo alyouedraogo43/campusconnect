@@ -18,6 +18,7 @@ const databaseCodes: Record<string, string> = {
   COMMENT_REQUIRED: 'Un commentaire est obligatoire pour cette action.',
   REPORT_CLOSED: 'Ce dossier est clos.',
   NOT_A_MANAGER: 'Cette personne n’est pas un responsable actif.',
+  CAMPUS_REQUIRED: 'Ce compte doit d’abord choisir son site dans son profil.',
 };
 
 /** Message compréhensible, sans détail technique ni donnée sensible. */

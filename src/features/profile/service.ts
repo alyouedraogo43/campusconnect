@@ -4,11 +4,11 @@ import type { ProfileValues } from './schema';
 export async function fetchAccount(userId: string) {
   const [profile, role] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', userId).single(),
-    supabase.from('user_roles').select('role').eq('user_id', userId).single(),
+    supabase.from('user_roles').select('role, campus_id').eq('user_id', userId).single(),
   ]);
   if (profile.error) throw profile.error;
   if (role.error) throw role.error;
-  return { profile: profile.data, role: role.data.role };
+  return { profile: profile.data, role: role.data.role, adminCampusId: role.data.campus_id ?? null };
 }
 
 export async function fetchCampuses() {

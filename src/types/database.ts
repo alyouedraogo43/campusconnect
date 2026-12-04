@@ -30,7 +30,7 @@ export type ProfileUpdate = Partial<
 >;
 
 export type CampusRow = { id: string; name: string; is_active: boolean };
-export type UserRoleRow = { id: string; user_id: string; role: Role; created_at: string };
+export type UserRoleRow = { id: string; user_id: string; role: Role; campus_id: string | null; created_at: string };
 
 export type ReportStatus = 'pending' | 'in_progress' | 'resolved' | 'rejected';
 export type CategoryRow = { id: string; name: string; is_active: boolean };

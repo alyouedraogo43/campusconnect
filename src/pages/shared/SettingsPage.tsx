@@ -59,7 +59,7 @@ export function SettingsPage() {
         <Card>
           <h2 className="mb-1 font-semibold">Confidentialité</h2>
           <p className="text-sm text-muted">
-            Un signalement est visible par son auteur, par les administrateurs et par le responsable à qui le dossier est confié.
+            Un signalement est visible par son auteur, par les administrateurs de son site et le responsable à qui le dossier est confié.
             Les autres étudiants n’y ont pas accès.
           </p>
         </Card>

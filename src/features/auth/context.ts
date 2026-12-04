@@ -8,6 +8,8 @@ export type AuthState = {
   session: Session | null;
   profile: ProfileRow | null;
   role: Role | null;
+  /** Site administré ; null = administrateur général (ou compte non administrateur). */
+  adminCampusId: string | null;
   retry: () => void;
 };
 

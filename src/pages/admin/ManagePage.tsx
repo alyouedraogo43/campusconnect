@@ -4,6 +4,7 @@ import { useAuth } from '../../features/auth/context';
 
 const links = [
   ['/admin/utilisateurs', 'Utilisateurs et responsables'],
+  ['/admin/moderation', 'Modération de l’entraide'],
   ['/admin/categories', 'Catégories de signalement'],
   ['/admin/sites', 'Sites universitaires'],
 ] as const;
@@ -11,7 +12,7 @@ const links = [
 export function ManagePage() {
   // Sites et catégories sont communs : réservés à l'administrateur général (contrôlé aussi en base).
   const { adminCampusId } = useAuth();
-  const visible = adminCampusId ? links.slice(0, 1) : links;
+  const visible = adminCampusId ? links.slice(0, 2) : links;
   return (
     <div className="space-y-2">
       <h1 className="mb-4 text-2xl font-bold">Gestion</h1>

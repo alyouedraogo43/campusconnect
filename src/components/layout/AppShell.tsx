@@ -1,4 +1,4 @@
-import { Bell, ClipboardList, House, LogOut, Megaphone, Plus, Settings, Settings2, UserRound } from 'lucide-react';
+import { Bell, ClipboardList, HeartHandshake, House, LogOut, Megaphone, Plus, Settings, Settings2, UserRound } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../../features/auth/context';
 import { homeFor } from '../../features/auth/roles';
@@ -18,6 +18,7 @@ export function AppShell() {
       { to: '/etudiant/signalements/nouveau', label: 'Signaler', icon: Plus, end: true },
       { to: '/etudiant/signalements', label: 'Dossiers', icon: ClipboardList, end: false },
       news,
+      { to: '/etudiant/entraide', label: 'Entraide', icon: HeartHandshake, end: false },
       profile,
     ],
     manager: [home, news, profile],
@@ -44,6 +45,7 @@ export function AppShell() {
     </Link>
   );
   const { pathname } = useLocation();
+  const bottomLinks = role === 'student' ? links.filter((link) => link.to !== '/profil') : links;
   const linkClass = (to: string) => ({ isActive }: { isActive: boolean }) =>
     `flex flex-1 flex-col items-center gap-1 rounded-lg px-1 py-2 text-center text-xs font-medium md:flex-none md:flex-row md:gap-3 md:text-sm ${
       isActive && !(to.endsWith('/signalements') && pathname.endsWith('/nouveau')) ? 'bg-brand-light text-brand' : 'text-muted hover:bg-slate-100'
@@ -77,6 +79,11 @@ export function AppShell() {
           <Brand />
           <div className="flex items-center gap-1">
             {bell}
+            {role === 'student' && (
+              <Link to="/profil" aria-label="Profil" className="rounded-lg p-2 text-muted hover:bg-slate-100">
+                <UserRound className="size-5" aria-hidden />
+              </Link>
+            )}
             <button onClick={() => void signOut()} aria-label="Se déconnecter" className="rounded-lg p-2 text-muted hover:bg-slate-100">
               <LogOut className="size-5" aria-hidden />
             </button>
@@ -88,7 +95,7 @@ export function AppShell() {
       </div>
 
       <nav aria-label="Navigation principale" className="fixed inset-x-0 bottom-0 flex gap-1 border-t border-slate-200 bg-white p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden">
-        {links.map(({ to, label, icon: Icon, end }) => (
+        {bottomLinks.map(({ to, label, icon: Icon, end }) => (
           <NavLink key={to} to={to} end={end} className={linkClass(to)}>
             <Icon className="size-5" aria-hidden />
             {label}

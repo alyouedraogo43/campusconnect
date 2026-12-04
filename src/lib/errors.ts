@@ -18,6 +18,8 @@ const databaseCodes: Record<string, string> = {
   COMMENT_REQUIRED: 'Un commentaire est obligatoire pour cette action.',
   REPORT_CLOSED: 'Ce dossier est clos.',
   NOT_A_MANAGER: 'Cette personne n’est pas un responsable actif.',
+  POST_DAILY_LIMIT: 'Limite atteinte : 3 publications sur 24 heures.',
+  REPLY_DAILY_LIMIT: 'Limite atteinte : 20 réponses sur 24 heures.',
   CAMPUS_REQUIRED: 'Ce compte doit d’abord choisir son site dans son profil.',
 };
 

@@ -95,6 +95,31 @@ type AnnouncementInput = Pick<
   'title' | 'content' | 'category' | 'image_url' | 'expires_at' | 'is_published'
 >;
 
+export type HelpCategory = 'study_partner' | 'project_partner' | 'subject_help' | 'experience';
+
+export type HelpPostRow = {
+  id: string;
+  author_id: string;
+  author_name: string;
+  campus_id: string | null;
+  category: HelpCategory;
+  title: string;
+  content: string;
+  is_hidden: boolean;
+  deleted_at: string | null;
+  created_at: string;
+};
+export type HelpReplyRow = Omit<HelpPostRow, 'category' | 'title'> & { post_id: string };
+export type ContentFlagRow = {
+  id: string;
+  reporter_id: string;
+  post_id: string | null;
+  reply_id: string | null;
+  reason: string;
+  status: 'open' | 'closed';
+  created_at: string;
+};
+
 export type ReferenceRow = { id: string; name: string; is_active: boolean };
 export type Count = { label: string; count: number };
 export type AdminStats = {
@@ -143,6 +168,17 @@ export type Database = {
       report_updates: Table<ReportUpdateRow>;
       notifications: Table<NotificationRow, Pick<NotificationRow, 'read_at'>>;
       announcements: Table<AnnouncementRow, Partial<AnnouncementInput>, AnnouncementInput>;
+      help_posts: Table<HelpPostRow, never, Pick<HelpPostRow, 'id' | 'category' | 'title' | 'content'>>;
+      help_replies: Table<HelpReplyRow, never, Pick<HelpReplyRow, 'id' | 'post_id' | 'content'>>;
+      content_flags: Table<
+        ContentFlagRow,
+        never,
+        { post_id?: string; reply_id?: string; reason: string },
+        [
+          Relation<'content_flags_post_id_fkey', 'post_id', 'help_posts'>,
+          Relation<'content_flags_reply_id_fkey', 'reply_id', 'help_replies'>,
+        ]
+      >;
     };
     Views: Record<never, never>;
     Functions: {
@@ -152,6 +188,8 @@ export type Database = {
       report_people: Rpc<{ p_report_id: string }, { user_id: string; first_name: string; last_name: string }[]>;
       admin_set_role: Rpc<{ p_user_id: string; p_role: Role }, undefined>;
       admin_set_active: Rpc<{ p_user_id: string; p_active: boolean }, undefined>;
+      remove_my_content: Rpc<{ p_post_id: string | null; p_reply_id: string | null }, undefined>;
+      moderate_content: Rpc<{ p_post_id: string | null; p_reply_id: string | null; p_hidden: boolean }, undefined>;
       admin_stats: Rpc<Record<PropertyKey, never>, AdminStats>;
     };
   };

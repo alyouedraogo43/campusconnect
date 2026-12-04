@@ -215,3 +215,42 @@ select tests.fails('insert into public.campuses (name) values (''Pirate'')', 'ro
 select tests.login(:'adm');
 select public.admin_set_role(:'loin', 'admin');
 select tests.ok((select campus_id from public.user_roles where user_id = :'loin') = :'autre', 'nomination : limitée au site du profil');
+
+-- Entraide
+reset role;
+update public.profiles set campus_id = :'campus', first_name = 'Alice', last_name = 'Sawadogo' where id = :'alice';
+update public.profiles set campus_id = :'campus', is_active = true where id = :'bob';
+update public.profiles set is_active = true where id = :'alice';
+update public.user_roles set role = 'student', campus_id = null where user_id in (:'alice', :'bob');
+\set p1 '00000000-0000-0000-0000-0000000000b1'
+set role authenticated;
+select tests.login(:'alice');
+insert into public.help_posts (id, category, title, content) values (:'p1', 'subject_help', 'Aide en algèbre', 'Je cherche de l''aide en algèbre linéaire.');
+select tests.ok((select author_name = 'Alice S.' from public.help_posts where id = :'p1'), 'entraide : nom abrégé fixé par la base');
+select tests.fails('insert into public.help_posts (category, title, content, author_name) values (''experience'',''Titre test'',''Contenu assez long'',''Recteur'')', 'permission denied', 'entraide : nom non falsifiable');
+select tests.fails(format('insert into public.content_flags (post_id, reason) values (%L, %L)', :'p1', 'mon propre texte'), 'row-level security', 'entraide : on ne signale pas sa publication');
+insert into public.help_posts (category, title, content) values ('experience', 'Deuxième titre', 'Contenu assez long'), ('experience', 'Troisième titre', 'Contenu assez long');
+select tests.fails('insert into public.help_posts (category, title, content) values (''experience'',''Quatrième titre'',''Contenu assez long'')', 'POST_DAILY_LIMIT', 'entraide : 3 publications par 24 h');
+select tests.login(:'bob');
+select tests.rows(format('select * from public.help_posts where id = %L', :'p1'), 1, 'entraide : visible par un autre étudiant');
+insert into public.help_replies (post_id, content) values (:'p1', 'Je peux t''aider.');
+insert into public.content_flags (post_id, reason) values (:'p1', 'Contenu inapproprié');
+select tests.fails(format('insert into public.content_flags (post_id, reason) values (%L, %L)', :'p1', 'encore une fois'), 'duplicate key', 'entraide : un signalement par personne');
+select tests.fails(format('select public.moderate_content(%L, null, true)', :'p1'), 'NOT_ALLOWED', 'entraide : un étudiant ne modère pas');
+select tests.fails(format('select public.remove_my_content(%L, null)', :'p1'), 'NOT_ALLOWED', 'entraide : on ne retire pas le texte d''autrui');
+select tests.login(:'mgr');
+select tests.rows('select * from public.help_posts', 0, 'entraide : fermée aux responsables');
+select tests.login(:'sadm');
+select tests.rows('select * from public.content_flags', 0, 'entraide : pas les signalements d''un autre site');
+select tests.fails(format('select public.moderate_content(%L, null, true)', :'p1'), 'NOT_ALLOWED', 'entraide : pas de modération d''un autre site');
+select tests.login(:'adm');
+select tests.rows('select * from public.content_flags where status = ''open''', 1, 'entraide : l''administrateur voit le signalement');
+select public.moderate_content(:'p1', null, true);
+select tests.rows('select * from public.content_flags where status = ''open''', 0, 'entraide : signalement clos après modération');
+select tests.login(:'bob');
+select tests.rows(format('select * from public.help_posts where id = %L', :'p1'), 0, 'entraide : publication masquée invisible');
+select tests.login(:'alice');
+select tests.rows(format('select * from public.help_posts where id = %L and is_hidden', :'p1'), 1, 'entraide : l''auteur sait qu''elle est masquée');
+select public.remove_my_content(:'p1', null);
+select tests.rows(format('select * from public.help_posts where id = %L', :'p1'), 0, 'entraide : retirée par son auteur');
+select tests.fails('insert into public.help_posts (category, title, content) values (''experience'',''Après retrait'',''Contenu assez long'')', 'POST_DAILY_LIMIT', 'entraide : retirer ne remet pas la limite à zéro');

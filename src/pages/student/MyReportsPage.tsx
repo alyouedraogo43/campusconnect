@@ -14,7 +14,7 @@ export function MyReportsPage() {
 
   return (
     <>
-      <h1 className="mb-4 text-2xl font-bold">Mes signalements</h1>
+      <h1 className="mb-4 text-2xl font-extrabold text-brand-dark">Mes signalements</h1>
       {query.isPending ? (
         <Spinner />
       ) : !query.data ? (

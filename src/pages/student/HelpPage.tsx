@@ -62,15 +62,29 @@ export function HelpPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">Entraide</h1>
+        <div>
+          <h1 className="text-2xl font-extrabold text-brand-dark">Entraide</h1>
+          <p className="text-sm text-muted">Trouvez des étudiants pour réviser ensemble.</p>
+        </div>
         {!writing && <Button onClick={() => setWriting(true)}>Publier</Button>}
       </div>
       {writing && <NewPost onDone={() => setWriting(false)} />}
       <Card className="space-y-3">
-        <Select label="Catégorie" value={category} onChange={(e) => apply({ categorie: e.target.value })}>
-          <option value="">Toutes</option>
-          {options}
-        </Select>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Catégories">
+          {[['', 'Tous'], ...Object.entries(HELP_LABELS)].map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={category === value}
+              onClick={() => apply({ categorie: value })}
+              className={`min-h-11 rounded-full border px-4 text-sm font-semibold ${
+                category === value ? 'border-brand bg-brand text-white' : 'border-slate-200 bg-white text-brand-dark'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <form onSubmit={submit} className="flex items-end gap-2">
           <div className="flex-1">
             <Input label="Rechercher" type="search" value={text} onChange={(e) => setText(e.target.value)} />
@@ -88,12 +102,17 @@ export function HelpPage() {
         <ul className="space-y-2">
           {posts.data.map((post) => (
             <li key={post.id}>
-              <Link to={`/etudiant/entraide/${post.id}`} className="block rounded-xl border border-slate-200 bg-white p-4 hover:border-brand">
-                <p className="text-xs font-semibold text-brand">{HELP_LABELS[post.category]}</p>
-                <h2 className="font-semibold break-words">{post.title}</h2>
-                <p className="line-clamp-2 text-sm break-words text-muted">{post.content}</p>
-                <p className="mt-1 text-xs text-muted">{post.author_name} · {formatDate(post.created_at)}</p>
-                {post.is_hidden && <p className="text-xs font-semibold text-danger">Masquée par la modération</p>}
+              <Link to={`/etudiant/entraide/${post.id}`} className="flex gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 hover:border-brand">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand-light font-bold text-brand" aria-hidden>
+                  {post.author_name.charAt(0)}
+                </span>
+                <div className="min-w-0">
+                  <h2 className="font-bold break-words text-brand-dark">{post.title}</h2>
+                  <p className="text-xs text-muted">{post.author_name} · {formatDate(post.created_at)}</p>
+                  <p className="mt-1 line-clamp-2 text-sm break-words text-muted">{post.content}</p>
+                  <p className="mt-2 inline-block rounded-full bg-brand-light px-3 py-1 text-xs font-semibold text-brand">{HELP_LABELS[post.category]}</p>
+                  {post.is_hidden && <p className="text-xs font-semibold text-danger">Masquée par la modération</p>}
+                </div>
               </Link>
             </li>
           ))}

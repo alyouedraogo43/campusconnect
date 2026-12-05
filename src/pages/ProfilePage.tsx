@@ -36,7 +36,7 @@ export function ProfilePage() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold">Mon profil</h1>
+      <h1 className="text-2xl font-extrabold text-brand-dark">Mon profil</h1>
       <p className="mb-4 text-sm text-muted">
         {ROLE_LABELS[role]}
         {role === 'admin' && ` · ${auth.adminCampusId ? (scope ?? 'Site…') : 'Tous les sites'}`}

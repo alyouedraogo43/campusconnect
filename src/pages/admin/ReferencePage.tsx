@@ -23,7 +23,7 @@ export function ReferencePage({ table, title }: { table: ReferenceTable; title: 
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">{title}</h1>
+      <h1 className="text-2xl font-extrabold text-brand-dark">{title}</h1>
       <Card>
         <form onSubmit={add} className="flex flex-wrap items-end gap-2">
           <div className="min-w-48 flex-1">

@@ -19,7 +19,7 @@ export function AdminAnnouncementsPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Gestion des annonces</h1>
+      <h1 className="text-2xl font-extrabold text-brand-dark">Gestion des annonces</h1>
       {editing ? (
         <AnnouncementForm
           key={editing === 'new' ? 'new' : editing.id}

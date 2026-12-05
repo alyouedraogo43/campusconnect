@@ -61,7 +61,7 @@ function ReportForm({ categories }: { categories: CategoryRow[] }) {
 
   return (
     <>
-      <h1 className="mb-1 text-2xl font-bold">Nouveau signalement</h1>
+      <h1 className="mb-1 text-2xl font-extrabold text-brand-dark">Nouveau signalement</h1>
       <p className="mb-4 text-sm text-muted">
         UNB-360 n’est pas un service d’urgence. En cas de danger immédiat, alertez directement les secours.
       </p>

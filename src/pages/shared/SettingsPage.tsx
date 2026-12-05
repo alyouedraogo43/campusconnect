@@ -17,7 +17,7 @@ export function SettingsPage() {
 
   return (
     <>
-      <h1 className="mb-4 text-2xl font-bold">Paramètres</h1>
+      <h1 className="mb-4 text-2xl font-extrabold text-brand-dark">Paramètres</h1>
       <div className="space-y-4">
         <Card>
           <h2 className="mb-1 font-semibold">Compte</h2>

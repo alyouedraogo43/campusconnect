@@ -18,7 +18,7 @@ export function ManagerHomePage() {
     <div className="space-y-4">
       <div>
         <p className="text-sm font-medium text-brand">Espace responsable</p>
-        <h1 className="text-2xl font-bold">Mes dossiers affectés</h1>
+        <h1 className="text-2xl font-extrabold text-brand-dark">Mes dossiers affectés</h1>
       </div>
       <Select label="Statut" value={status} onChange={(e) => setStatus(e.target.value as ReportStatus | '')}>
         <option value="">Tous</option>

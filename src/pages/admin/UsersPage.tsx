@@ -24,7 +24,7 @@ export function UsersPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Utilisateurs et responsables</h1>
+      <h1 className="text-2xl font-extrabold text-brand-dark">Utilisateurs et responsables</h1>
       <Card className="grid gap-3 sm:grid-cols-2">
         <Input label="Rechercher (nom ou e-mail)" value={search} onChange={(e) => setSearch(e.target.value)} />
         <Select label="Rôle" value={role} onChange={(e) => setRole(e.target.value as Role | '')}>

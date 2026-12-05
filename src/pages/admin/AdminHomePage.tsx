@@ -1,3 +1,4 @@
+import { ChartColumn, CircleCheck, CircleX, ClipboardList, Clock, LoaderCircle } from 'lucide-react';
 import { Link } from 'react-router';
 import { Card } from '../../components/ui/Card';
 import { CountBars } from '../../components/ui/CountBars';
@@ -12,6 +13,16 @@ import { ReportTable } from '../../features/reports/components/ReportTable';
 import { useReports } from '../../features/reports/hooks';
 import { STATUS_LABELS } from '../../features/reports/status';
 import type { ReportStatus } from '../../types/database';
+
+// Dans l'ordre des tuiles : total, quatre statuts, taux.
+const looks = [
+  [ClipboardList, 'bg-red-50 text-red-700'],
+  [Clock, 'bg-amber-50 text-amber-700'],
+  [LoaderCircle, 'bg-blue-50 text-blue-700'],
+  [CircleCheck, 'bg-emerald-50 text-emerald-700'],
+  [CircleX, 'bg-slate-100 text-slate-600'],
+  [ChartColumn, 'bg-brand-light text-brand'],
+] as const;
 
 export function AdminHomePage() {
   const stats = useStats();
@@ -30,23 +41,27 @@ export function AdminHomePage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-2xl font-bold">Tableau de bord</h1>
+        <h1 className="text-2xl font-extrabold text-brand-dark">Tableau de bord</h1>
         <p className="text-sm text-muted">{adminCampusId ? `Site : ${campusName ?? '…'}` : 'Tous les sites'}</p>
       </div>
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-        {tiles.map(([label, value]) => (
-          <Card key={label} className="!p-3">
-            <dt className="text-xs text-muted">{label}</dt>
-            <dd className="text-2xl font-bold">{value}</dd>
-          </Card>
-        ))}
+        {tiles.map(([label, value], index) => {
+          const [Icon, tone] = looks[index]!;
+          return (
+            <div key={label} className={`rounded-2xl p-4 ${tone}`}>
+              <Icon className="mb-1 size-5" aria-hidden />
+              <dd className="text-2xl font-extrabold text-brand-dark">{value}</dd>
+              <dt className="text-xs font-semibold text-brand-dark">{label}</dt>
+            </div>
+          );
+        })}
       </dl>
       <p className="text-xs text-muted">Taux de résolution : signalements résolus ÷ signalements non rejetés.</p>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
+        <DayChart data={stats.data.by_day} />
         <CountBars title="Par catégorie" data={stats.data.by_category} />
         {!adminCampusId && <CountBars title="Par site" data={stats.data.by_campus} />}
       </div>
-      <DayChart data={stats.data.by_day} />
       <section>
         <div className="mb-2 flex items-center justify-between">
           <h2 className="font-semibold">Signalements récents</h2>

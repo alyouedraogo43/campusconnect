@@ -14,7 +14,7 @@ export function AnnouncementsPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Annonces</h1>
+      <h1 className="text-2xl font-extrabold text-brand-dark">Annonces</h1>
       <Select label="Catégorie" value={category} onChange={(e) => setCategory(e.target.value as AnnouncementCategory | '')}>
         <option value="">Toutes</option>
         {Object.entries(ANNOUNCEMENT_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}

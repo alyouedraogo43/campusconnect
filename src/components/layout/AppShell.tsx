@@ -4,11 +4,12 @@ import { useAuth } from '../../features/auth/context';
 import { homeFor } from '../../features/auth/roles';
 import { signOut } from '../../features/auth/service';
 import { useNotifications } from '../../features/notifications/hooks';
+import { Avatar } from '../../features/profile/Avatar';
 import { Brand } from './Brand';
 
 // Seules les pages réellement développées figurent dans la navigation.
 export function AppShell() {
-  const { role } = useAuth();
+  const { role, profile: account } = useAuth();
   const home = { to: homeFor(role!), label: 'Accueil', icon: House, end: true };
   const news = { to: '/annonces', label: 'Annonces', icon: Megaphone, end: true };
   const profile = { to: '/profil', label: 'Profil', icon: UserRound, end: true };
@@ -46,29 +47,34 @@ export function AppShell() {
   );
   const { pathname } = useLocation();
   const bottomLinks = role === 'student' ? links.filter((link) => link.to !== '/profil') : links;
-  const linkClass = (to: string) => ({ isActive }: { isActive: boolean }) =>
-    `flex flex-1 flex-col items-center gap-1 rounded-lg px-1 py-2 text-center text-xs font-medium md:flex-none md:flex-row md:gap-3 md:text-sm ${
-      isActive && !(to.endsWith('/signalements') && pathname.endsWith('/nouveau')) ? 'bg-brand-light text-brand' : 'text-muted hover:bg-slate-100'
+  const current = (to: string, isActive: boolean) => isActive && !(to.endsWith('/signalements') && pathname.endsWith('/nouveau'));
+  // Menu latéral : entrée active en violet plein. Menu du bas : fond clair.
+  const sideClass = (to: string) => ({ isActive }: { isActive: boolean }) =>
+    `flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold ${
+      current(to, isActive) ? 'bg-brand text-white' : 'text-brand-dark hover:bg-brand-light'
+    }`;
+  const bottomClass = (to: string) => ({ isActive }: { isActive: boolean }) =>
+    `flex flex-1 flex-col items-center gap-1 rounded-xl px-1 py-2 text-center text-xs font-medium ${
+      current(to, isActive) ? 'bg-brand-light text-brand' : 'text-muted'
     }`;
 
   return (
     <div className="min-h-dvh md:flex">
-      <aside className="hidden w-60 shrink-0 flex-col gap-1 border-r border-slate-200 bg-white p-4 md:flex">
-        <div className="mb-4 flex items-center justify-between px-3">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-1 overflow-y-auto border-r border-slate-200 bg-white p-4 md:flex">
+        <div className="mb-6 px-2">
           <Brand />
-          {bell}
         </div>
         {links.map(({ to, label, icon: Icon, end }) => (
-          <NavLink key={to} to={to} end={end} className={linkClass(to)}>
+          <NavLink key={to} to={to} end={end} className={sideClass(to)}>
             <Icon className="size-5" aria-hidden />
             {label}
           </NavLink>
         ))}
-        <NavLink to="/parametres" className={({ isActive }) => `mt-auto ${linkClass('/parametres')({ isActive })}`}>
+        <NavLink to="/parametres" className={({ isActive }) => `mt-auto ${sideClass('/parametres')({ isActive })}`}>
           <Settings className="size-5" aria-hidden />
           Paramètres
         </NavLink>
-        <button onClick={() => void signOut()} className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted hover:bg-slate-100">
+        <button onClick={() => void signOut()} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-muted hover:bg-slate-100">
           <LogOut className="size-5" aria-hidden />
           Se déconnecter
         </button>
@@ -89,14 +95,20 @@ export function AppShell() {
             </button>
           </div>
         </header>
-        <main className={`mx-auto p-4 pb-28 md:p-8 ${role === 'admin' ? 'max-w-7xl' : 'max-w-3xl'}`}>
+        <div className="hidden items-center justify-end gap-3 px-8 pt-5 md:flex">
+          {bell}
+          <Link to="/profil" aria-label="Mon compte" className="rounded-full">
+            <Avatar profile={account!} />
+          </Link>
+        </div>
+        <main className={`mx-auto p-4 pb-28 md:px-8 md:pt-4 md:pb-8 ${role === 'admin' ? 'max-w-7xl' : 'max-w-5xl'}`}>
           <Outlet />
         </main>
       </div>
 
       <nav aria-label="Navigation principale" className="fixed inset-x-0 bottom-0 flex gap-1 border-t border-slate-200 bg-white p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden">
         {bottomLinks.map(({ to, label, icon: Icon, end }) => (
-          <NavLink key={to} to={to} end={end} className={linkClass(to)}>
+          <NavLink key={to} to={to} end={end} className={bottomClass(to)}>
             <Icon className="size-5" aria-hidden />
             {label}
           </NavLink>

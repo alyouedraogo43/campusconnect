@@ -16,7 +16,7 @@ export function ModerationPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Modération de l’entraide</h1>
+      <h1 className="text-2xl font-extrabold text-brand-dark">Modération de l’entraide</h1>
       {action.isError && <Alert tone="error">{errorMessage(action.error)}</Alert>}
       <h2 className="font-semibold">Contenus signalés</h2>
       {flags.isPending ? (

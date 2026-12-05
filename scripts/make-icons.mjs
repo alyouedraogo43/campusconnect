@@ -2,7 +2,7 @@
 import { chromium } from 'playwright';
 
 const svg = (radius, scale) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
-<rect width="512" height="512" rx="${radius}" fill="#174EA6"/>
+<rect width="512" height="512" rx="${radius}" fill="#5B2FD6"/>
 <text x="256" y="${256 + 72 * scale}" font-family="Arial, Helvetica, sans-serif" font-size="${208 * scale}" font-weight="700" text-anchor="middle" fill="#fff">360</text></svg>`;
 
 const icons = [

@@ -1,9 +1,13 @@
+import { GraduationCap } from 'lucide-react';
 import { Link } from 'react-router';
 
-export function Brand() {
+export function Brand({ light = false }: { light?: boolean }) {
   return (
-    <Link to="/" className="text-lg font-bold text-brand-dark">
-      UNB<span className="text-brand">-360</span>
+    <Link to="/" className={`inline-flex items-center gap-2 text-xl font-extrabold ${light ? 'text-white' : 'text-brand-dark'}`}>
+      <GraduationCap className={`size-8 ${light ? 'text-white' : 'text-brand'}`} aria-hidden />
+      <span>
+        UNB<span className={light ? 'text-white' : 'text-brand'}>-360</span>
+      </span>
     </Link>
   );
 }

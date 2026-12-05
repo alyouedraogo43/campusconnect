@@ -33,7 +33,7 @@ export function AdminReportsPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Signalements</h1>
+      <h1 className="text-2xl font-extrabold text-brand-dark">Signalements</h1>
       <Card className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <Select label="Statut" {...bind('status')}>
           <option value="">Tous</option>

@@ -9,7 +9,7 @@ export function InstallPage() {
       <header className="py-2">
         <Brand />
       </header>
-      <h1 className="mt-4 mb-2 text-2xl font-bold">Installer UNB-360</h1>
+      <h1 className="mt-4 mb-2 text-2xl font-extrabold text-brand-dark">Installer UNB-360</h1>
       <p className="mb-4 text-sm text-muted">
         Ajoutez l’application à votre écran d’accueil pour l’ouvrir directement. Une connexion reste nécessaire pour consulter
         et envoyer des informations.

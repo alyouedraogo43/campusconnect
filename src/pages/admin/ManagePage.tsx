@@ -15,7 +15,7 @@ export function ManagePage() {
   const visible = adminCampusId ? links.slice(0, 2) : links;
   return (
     <div className="space-y-2">
-      <h1 className="mb-4 text-2xl font-bold">Gestion</h1>
+      <h1 className="mb-4 text-2xl font-extrabold text-brand-dark">Gestion</h1>
       {visible.map(([to, label]) => (
         <Link key={to} to={to} className="flex min-h-14 items-center justify-between rounded-xl border border-slate-200 bg-white p-4 font-semibold hover:border-brand">
           {label}

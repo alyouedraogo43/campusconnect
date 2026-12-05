@@ -14,7 +14,7 @@ export function NotificationsPage() {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">Notifications</h1>
+        <h1 className="text-2xl font-extrabold text-brand-dark">Notifications</h1>
         {unread.length > 0 && (
           <Button variant="secondary" loading={mark.isPending} onClick={() => mark.mutate(unread)}>Tout marquer comme lu</Button>
         )}
